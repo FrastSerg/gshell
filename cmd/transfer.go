@@ -3,8 +3,8 @@ package cmd
 import (
 	"fmt"
 
-	gshellSSH "gshell/internal/ssh"
-	appui "gshell/internal/ui"
+	gshellSSH "github.com/Spectra010s/gshell/internal/ssh"
+	appui "github.com/Spectra010s/gshell/internal/ui"
 )
 
 // reportTransfer prints per-file detail when requested and a one-line summary.

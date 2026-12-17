@@ -18,21 +18,21 @@ func InteractiveSession(client *ssh.Client, project string) error {
 	}
 	defer session.Close()
 
-	stdinFd := int(os.Stdin.Fd())
+	stdOutFd := int(os.Stdout.Fd())
 
 	// Default terminal window dimensions
 	width, height := 80, 24
-	if term.IsTerminal(stdinFd) {
-		if w, h, err := term.GetSize(stdinFd); err == nil {
+	if term.IsTerminal(stdOutFd) {
+		if w, h, err := term.GetSize(stdOutFd); err == nil {
 			width, height = w, h
 		}
 
 		// Put terminal in raw mode so keystrokes, Ctrl+C, and Tab pass directly to Cloud Shell
-		oldState, err := term.MakeRaw(stdinFd)
+		oldState, err := term.MakeRaw(stdOutFd)
 		if err != nil {
 			return fmt.Errorf("failed to set raw terminal mode: %w", err)
 		}
-		defer term.Restore(stdinFd, oldState)
+		defer term.Restore(stdOutFd, oldState)
 	}
 
 	// Request pseudo-terminal from Cloud Shell
@@ -60,7 +60,7 @@ func InteractiveSession(client *ssh.Client, project string) error {
 	notifyResize(sigChan)
 	go func() {
 		for range sigChan {
-			if w, h, err := term.GetSize(stdinFd); err == nil {
+			if w, h, err := term.GetSize(stdOutFd); err == nil {
 				_ = session.WindowChange(h, w)
 			}
 		}

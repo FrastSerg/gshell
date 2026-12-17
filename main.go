@@ -1,6 +1,6 @@
 package main
 
-import "gshell/cmd"
+import "github.com/Spectra010s/gshell/cmd"
 
 func main() {
 	cmd.Execute()

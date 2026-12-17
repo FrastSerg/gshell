@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"gshell/internal/cloudshell"
+	"github.com/Spectra010s/gshell/internal/cloudshell"
 
 	"golang.org/x/crypto/ssh"
 )
