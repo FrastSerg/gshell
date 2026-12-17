@@ -3,7 +3,7 @@ package cmd
 import (
 	"strings"
 
-	gshellSSH "gshell/internal/ssh"
+	gshellSSH "github.com/Spectra010s/gshell/internal/ssh"
 
 	"github.com/spf13/cobra"
 )

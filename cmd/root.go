@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"os"
 
-	"gshell/internal/auth"
-	gshellSSH "gshell/internal/ssh"
-	appui "gshell/internal/ui"
+	"github.com/Spectra010s/gshell/internal/auth"
+	gshellSSH "github.com/Spectra010s/gshell/internal/ssh"
+	appui "github.com/Spectra010s/gshell/internal/ui"
 
 	"github.com/spf13/cobra"
 )

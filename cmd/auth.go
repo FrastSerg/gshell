@@ -3,7 +3,7 @@ package cmd
 import (
 	"errors"
 
-	"gshell/internal/auth"
+	"github.com/Spectra010s/gshell/internal/auth"
 
 	"github.com/spf13/cobra"
 )

@@ -3,7 +3,7 @@ package cmd
 import (
 	"fmt"
 
-	appconfig "gshell/internal/config"
+	appconfig "github.com/Spectra010s/gshell/internal/config"
 
 	"github.com/spf13/cobra"
 )

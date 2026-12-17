@@ -1,8 +1,8 @@
 package cmd
 
 import (
-	"gshell/internal/auth"
-	"gshell/internal/cloudshell"
+	"github.com/Spectra010s/gshell/internal/auth"
+	"github.com/Spectra010s/gshell/internal/cloudshell"
 
 	"github.com/spf13/cobra"
 )

@@ -5,11 +5,11 @@ import (
 	"fmt"
 	"os"
 
-	"gshell/internal/auth"
-	"gshell/internal/cloudshell"
-	appconfig "gshell/internal/config"
-	gshellSSH "gshell/internal/ssh"
-	appui "gshell/internal/ui"
+	"github.com/Spectra010s/gshell/internal/auth"
+	"github.com/Spectra010s/gshell/internal/cloudshell"
+	appconfig "github.com/Spectra010s/gshell/internal/config"
+	gshellSSH "github.com/Spectra010s/gshell/internal/ssh"
+	appui "github.com/Spectra010s/gshell/internal/ui"
 
 	"golang.org/x/crypto/ssh"
 )
