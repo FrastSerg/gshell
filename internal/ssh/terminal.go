@@ -10,14 +10,19 @@ import (
 )
 
 
-type restoreTermCap func()
+type termRestoreCap func()
 
 func sessionEnvVars(session *ssh.Session) error {
-	var envVarList = [...]string{ "LANG", "LC_ADDRESS", "LC_ALL", "LC_IDENTIFICATION", "LC_MEASUREMENT", "LC_MONETARY", "LC_NAME", "LC_NUMERIC", "LC_PAPER", "LC_TELEPHONE", "LC_TIME", "TZ" }
+	var envVarList = [...]string{ "LANG", "LC_ADDRESS", "LC_ALL", "LC_IDENTIFICATION", "LC_MEASUREMENT", "LC_MONETARY", "LC_NAME", "LC_NUMERIC", "LC_PAPER", "LC_TELEPHONE", "LC_TIME" , "TZ" }
 	for _, varName := range envVarList {
 		if val := os.Getenv(varName); val != "" {
-			if err := session.Setenv(varName, val); err != nil {
-				return err
+			if err := session.Setenv(varName, val); err != nil && false {
+				// Most often, an error occurs here if the server fails to accept the variable. This is because the `AcceptEnv` directive in the server's
+				// sshd configuration file (located at `/etc/ssh/sshd_config` and/or user config file `~/.ssh/config`) may not include `TZ`. While many
+				// variables—such as `LANG` or those starting with `LC_*`—are allowed by default, `TZ` is frequently left out—a deliberate choice to
+				// prevent different users from seeing different times on the same server. If a client attempts to send the `TZ` variable but the server
+				// ignores it, an error arises.
+				println( "SetEnv('", varName, "', '", val, "') failed" )
 			}
 		}
 	}
@@ -27,7 +32,7 @@ func sessionEnvVars(session *ssh.Session) error {
 // ssh.Session nil if error;
 // restoreTermCap A function needs to be called on terminal close to restore terminal capability settings
 //
-func initTermCap(client *ssh.Client) (*ssh.Session, restoreTermCap, error) {
+func initTermCap(client *ssh.Client) (*ssh.Session, termRestoreCap, error) {
 	stdInFd, stdOutFd := int(os.Stdin.Fd()), int(os.Stdout.Fd())
 	var restoreRawState func()
 	session, err := client.NewSession();
@@ -36,7 +41,7 @@ func initTermCap(client *ssh.Client) (*ssh.Session, restoreTermCap, error) {
 	}
 
 	if err = sessionEnvVars(session); err != nil {
-		goto failedOnTermInit
+		goto failedOnTermInit // TODO: It is impossible now, see comments in sessionEnvVars()
 	}
 
 	if !(term.IsTerminal(stdInFd)) && term.IsTerminal(stdOutFd)  && term.IsTerminal(int(os.Stderr.Fd())) {
@@ -44,15 +49,8 @@ func initTermCap(client *ssh.Client) (*ssh.Session, restoreTermCap, error) {
 	}
 
 	// Put terminal in raw mode so keystrokes, Ctrl+C, and Tab pass directly to Cloud Shell
-	{
-		var oldState *term.State
-		oldState, err = term.MakeRaw(stdInFd)
-		if err != nil {
-			goto failedOnTermInit
-		}
-		restoreRawState = func() {
-			term.Restore(stdInFd, oldState)
-		}
+	if restoreRawState, err = termSetCap(); err != nil {
+		goto failedOnTermInit
 	}
 
 	{
