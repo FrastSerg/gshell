@@ -7,6 +7,17 @@ import (
 	"golang.org/x/crypto/ssh"
 )
 
+func execCommand(session *ssh.Session, command, project string) error {
+	if project != "" {
+		command = fmt.Sprintf(
+			"export DEVSHELL_PROJECT_ID=%s GOOGLE_CLOUD_PROJECT=%s GOOGLE_CLOUD_QUOTA_PROJECT=%s CLOUDSDK_CORE_PROJECT=%s;%s",
+			project, project, project, project, command,
+		)
+	}
+
+	return session.Run(command)
+}
+
 // RunCommand executes a single command on Cloud Shell and streams stdout/stderr.
 // If project is set, it is exported for the command so gcloud and client
 // libraries use it.
@@ -17,20 +28,9 @@ func RunCommand(client *ssh.Client, command, project string) error {
 	}
 	defer session.Close()
 
-	if project != "" {
-		command = fmt.Sprintf(
-			"export DEVSHELL_PROJECT_ID=%s GOOGLE_CLOUD_PROJECT=%s GOOGLE_CLOUD_QUOTA_PROJECT=%s CLOUDSDK_CORE_PROJECT=%s; %s",
-			project, project, project, project, command,
-		)
-	}
-
 	session.Stdin = os.Stdin
 	session.Stdout = os.Stdout
 	session.Stderr = os.Stderr
 
-	if err := session.Run(command); err != nil {
-		return err
-	}
-
-	return nil
+	return execCommand(session, command, project)
 }

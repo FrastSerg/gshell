@@ -1,7 +1,6 @@
 package ssh
 
 import (
-	"fmt"
 	"io"
 	"os"
 
@@ -10,10 +9,12 @@ import (
 )
 
 
+const termTypeDefault = "xterm-256color"
+
 type termRestoreCap func()
 
-func sessionEnvVars(session *ssh.Session) error {
-	var envVarList = [...]string{ "LANG", "LC_ADDRESS", "LC_ALL", "LC_IDENTIFICATION", "LC_MEASUREMENT", "LC_MONETARY", "LC_NAME", "LC_NUMERIC", "LC_PAPER", "LC_TELEPHONE", "LC_TIME" , "TZ" }
+func initSessionEnvVars(session *ssh.Session) error {
+	var envVarList = [...]string{ "LANG", "LC_ADDRESS", "LC_ALL", "LC_IDENTIFICATION", "LC_MEASUREMENT", "LC_MONETARY", "LC_NAME", "LC_NUMERIC", "LC_PAPER", "LC_TELEPHONE", "LC_TIME" , "TZ", "COLORTERM", "NO_COLOR" }
 	for _, varName := range envVarList {
 		if val := os.Getenv(varName); val != "" {
 			if err := session.Setenv(varName, val); err != nil && false {
@@ -22,11 +23,27 @@ func sessionEnvVars(session *ssh.Session) error {
 				// variables—such as `LANG` or those starting with `LC_*`—are allowed by default, `TZ` is frequently left out—a deliberate choice to
 				// prevent different users from seeing different times on the same server. If a client attempts to send the `TZ` variable but the server
 				// ignores it, an error arises.
-				println( "SetEnv('", varName, "', '", val, "') failed" )
+				// see: SendEnv in man 5 ssh_config
+
+				//println( "SetEnv('", varName, "', '", val, "') failed" )
 			}
 		}
 	}
 	return nil
+}
+
+// Put terminal in raw mode so keystrokes, Ctrl+C, and Tab pass directly to Cloud sshd
+func termSetCap() (termRestoreCap, error) {
+	// Set input attributes
+	stdInFd := int(os.Stdin.Fd())
+	oldInputState, err := term.MakeRaw(stdInFd)
+	if err != nil {
+		return nil, err
+	}
+
+	return func() {
+		term.Restore(stdInFd, oldInputState)
+	}, nil
 }
 
 // ssh.Session nil if error;
@@ -40,8 +57,8 @@ func initTermCap(client *ssh.Client) (*ssh.Session, termRestoreCap, error) {
 		return nil, nil, err
 	}
 
-	if err = sessionEnvVars(session); err != nil {
-		goto failedOnTermInit // TODO: It is impossible now, see comments in sessionEnvVars()
+	if err = initSessionEnvVars(session); err != nil {
+		goto failedOnTermInit // TODO: It is impossible now, see comments in initSessionEnvVars()
 	}
 
 	if !(term.IsTerminal(stdInFd)) && term.IsTerminal(stdOutFd)  && term.IsTerminal(int(os.Stderr.Fd())) {
@@ -70,13 +87,6 @@ func initTermCap(client *ssh.Client) (*ssh.Session, termRestoreCap, error) {
 		modes := ssh.TerminalModes {
 			// Descriptions for each flag look at https://man7.org/linux/man-pages/man3/termios.3.html
 			ssh.ECHO:          1,
-			// On the server side
-			// - Does not affect actual SSH connection speed: data is transmitted via TCP rather than through a fixed-rate port; instead,
-			//   this value influences PTY settings (termios—analogous to `cfsetispeed`) for compatibility purposes.
-			// - Supported values: most UNIX systems accept only standard baud rates (e.g., 14400, 28800, 38400, 57600, 115200); the
-			//   server handles unsupported or unknown opcodes according to its control standard.
-			// ssh.TTY_OP_ISPEED: 115200, // Typical value used for High-speed UART, or
-			// ssh.TTY_OP_OSPEED: 115200, // ethernet connections
 		}
 
 		if err = session.RequestPty(termType, height, width, modes); err != nil {
@@ -97,7 +107,7 @@ func initTermCap(client *ssh.Client) (*ssh.Session, termRestoreCap, error) {
 
 	dumbSession: {
 		if err = session.Setenv("TERM", "dumb"); err != nil {
-			goto failedOnTermInit
+			// goto failedOnTermInit // Setenv("TERM", ...) may be disabled by: man 5 ssh_config (see: SendEnv)
 		}
 		return session, func(){}, nil
 	}
@@ -127,24 +137,18 @@ func InteractiveSession(client *ssh.Client, project string) error {
 
 	// Start the remote interactive shell. If a project is selected, pass it the
 	// same way gcloud does so Cloud Shell configures gcloud for the session.
-	if project != "" {
-		err = session.Setenv("DEVSHELL_PROJECT_ID", project)
-		if err != nil {
-			return fmt.Errorf("failed to set DEVSHELL_PROJECT_ID variable: '%w'", err)
+	if project == "" {
+		if err := session.Shell(); err != nil {
+				return err
 		}
-	}
-
-	err = session.Shell()
-	if err != nil {
-		return fmt.Errorf("failed to start shell: %w", err)
-	}
-
-	if err := session.Wait(); err != nil {
-		// Exit status is normal on shell exit, ignore ExitMissingError
-		if err != io.EOF {
-			return err
+		if err := session.Wait(); err != nil {
+			// Exit status is normal on shell exit, ignore ExitMissingError
+			if err != io.EOF {
+				return err
+			}
 		}
+		return nil
 	}
 
-	return nil
+	return execCommand(session, "exec /usr/bin/bash -i", project)
 }

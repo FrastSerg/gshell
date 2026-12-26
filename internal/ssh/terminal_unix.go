@@ -11,8 +11,6 @@ import (
 	"golang.org/x/term"
 )
 
-const termTypeDefault = "xterm-256color"
-
 // notifyResize subscribes ch to terminal resize signals.
 // return unsubscribe function
 func notifyResize(session *ssh.Session, stdOutFd int) func() {

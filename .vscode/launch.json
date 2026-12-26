@@ -13,7 +13,13 @@
       "console": "externalTerminal",
       "env": {
         "LANG":"C.UTF-8"
-      }
+      },
+      "args": [
+        // "run",
+        // "ls"
+
+        //"auth"
+      ]
     }
 
 
