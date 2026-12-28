@@ -22,11 +22,18 @@
 - A Google account with Cloud Shell access
 - Linux, macOS, or Windows
 
-Building from source needs Go 1.27 or newer. Installing a release does not.
+Building from source needs Go 1.27 or newer.
 
 ---
 
 ## Installation
+
+**Windows, Linux and macOS Go users:**
+You can install the program using the standard method for Go.
+``` sh
+go install github.com/Spectra010s/gshell@latest
+```
+Build executable image into `go env GOBIN` folder.
 
 Linux and macOS:
 
@@ -40,7 +47,7 @@ Windows (PowerShell):
 irm https://raw.githubusercontent.com/Spectra010s/gshell/main/install.ps1 | iex
 ```
 
-Both installers resolve the latest release, download the archive for your
+Last both installers resolve the latest release, download the archive for your
 platform, verify its SHA-256 against `checksums.txt`, and install the binary
 (`~/.local/bin` on Unix, `%LOCALAPPDATA%\Programs\gshell` on Windows), adding it
 to `PATH` when needed.

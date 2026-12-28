@@ -61,7 +61,7 @@ func initTermCap(client *ssh.Client) (*ssh.Session, termRestoreCap, error) {
 		goto failedOnTermInit // TODO: It is impossible now, see comments in initSessionEnvVars()
 	}
 
-	if !(term.IsTerminal(stdInFd)) && term.IsTerminal(stdOutFd)  && term.IsTerminal(int(os.Stderr.Fd())) {
+	if !(term.IsTerminal(stdInFd) && term.IsTerminal(stdOutFd)  && term.IsTerminal(int(os.Stderr.Fd()))) {
 		goto dumbSession
 	}
 
@@ -106,9 +106,10 @@ func initTermCap(client *ssh.Client) (*ssh.Session, termRestoreCap, error) {
 	}
 
 	dumbSession: {
-		if err = session.Setenv("TERM", "dumb"); err != nil {
-			// goto failedOnTermInit // Setenv("TERM", ...) may be disabled by: man 5 ssh_config (see: SendEnv)
-		}
+		session.Stdin  = os.Stdin
+		session.Stdout = os.Stdout
+		session.Stderr = os.Stderr
+
 		return session, func(){}, nil
 	}
 
@@ -150,5 +151,10 @@ func InteractiveSession(client *ssh.Client, project string) error {
 		return nil
 	}
 
-	return execCommand(session, "exec /usr/bin/bash -i", project)
+	cmdLine := "exec /usr/bin/bash"
+	if term.IsTerminal(int(os.Stdin.Fd())) && term.IsTerminal(int(os.Stdout.Fd())) {
+		cmdLine += " -i"
+	}
+
+	return execCommand(session, cmdLine, project)
 }
